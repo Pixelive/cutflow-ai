@@ -61,7 +61,7 @@ export default function App() {
     edit: (entry, o) => setEd({ entry, ...o }),
     blank: (kind: Kind, date = today) => {
       const b = { id: uid(), date, time: hhmm(), title: '', createdAt: Date.now() }
-      setEd({ isNew: true, entry: kind === 'meal' ? { ...b, kind, items: [] } : kind === 'workout' ? { ...b, kind, type: 'forca', minutes: null, kcal: null, km: null } : { ...b, kind, weight: null, muscle: null, fat: null, bone: null } })
+      setEd({ isNew: true, entry: kind === 'meal' ? { ...b, kind, items: [] } : kind === 'workout' ? { ...b, kind, type: 'forca', minutes: null, kcal: null, km: null } : kind === 'sleep' ? { ...b, kind, minutes: null, deep: null, rem: null, light: null, awake: null, score: null } : { ...b, kind, weight: null, muscle: null, fat: null, bone: null } })
     },
     remove: e => { attempt(() => store.deleteEntry(e.id)).then(ok => ok && toast('Registro excluído', () => attempt(() => store.saveEntry(e)))) },
     startDemo: () => { setDemo(new DemoStore(today)); go('hoje') }, exitDemo: () => { setDemo(null); go('hoje') },

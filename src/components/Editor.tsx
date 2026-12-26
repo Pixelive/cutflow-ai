@@ -1,24 +1,25 @@
 import { useState } from 'react'
 import { BookmarkPlus, Plus, Trash2 } from 'lucide-react'
-import type { Body, Entry, Meal, MealItem, Workout } from '../types'
+import type { Body, Sleep, Entry, Meal, MealItem, Workout } from '../types'
 import { useApp } from '../ctx'
 import { macrosMismatch, mealTotal, withGrams } from '../lib/calc'
 import { isDate, isTime } from '../lib/date'
 import { dec, int, uid } from '../lib/format'
-import { Field, Num, Sheet } from './ui'
+import { Field, Hours, Num, Sheet } from './ui'
 
-const TITLE = { meal: 'Refeição', workout: 'Treino', body: 'Balança' }
+const TITLE = { meal: 'Refeição', workout: 'Treino', body: 'Balança', sleep: 'Sono' }
 const CONF = { alta: 'Confiança alta', media: 'Confiança média', baixa: 'Confiança baixa' }
 export const WTYPES = [['forca', 'Força'], ['patins', 'Patins'], ['corrida', 'Corrida'], ['cardio', 'Cardio'], ['outro', 'Outro']] as const
 
 export default function Editor({ entry, thumb, question, isNew, onClose, onSaved }: { entry: Entry; thumb?: string; question?: string; isNew?: boolean; onClose(): void; onSaved?(): void }) {
   const { store, attempt, remove } = useApp()
   const [e, setE] = useState<Entry>(entry), [busy, setBusy] = useState(false), [err, setErr] = useState('')
-  const set = (p: Partial<Meal> | Partial<Workout> | Partial<Body>) => setE(x => ({ ...x, ...p }) as Entry)
+  const set = (p: Partial<Meal> | Partial<Workout> | Partial<Body> | Partial<Sleep>) => setE(x => ({ ...x, ...p }) as Entry)
   async function save() {
     if (!isDate(e.date) || !isTime(e.time)) return setErr('Confira o dia e o horário.')
     if (e.kind === 'meal' && !e.items.length) return setErr('Adicione pelo menos um item.')
     if (e.kind === 'body' && [e.weight, e.muscle, e.fat, e.bone].every(v => v == null)) return setErr('Preencha pelo menos um valor da balança.')
+    if (e.kind === 'sleep' && !e.minutes) return setErr('Preencha o tempo dormido.')
     setBusy(true)
     const clean = { ...e, title: e.title.trim() || TITLE[e.kind], ...(thumb ? { hasThumb: true } : {}) } as Entry
     // Se a comida mudou, as ideias calculadas antes deixam de valer.
@@ -52,6 +53,15 @@ export default function Editor({ entry, thumb, question, isNew, onClose, onSaved
         <Num label="Gordura" unit="kg" value={e.fat} onChange={v => set({ fat: v })} />
         <Num label="Massa óssea" unit="kg" value={e.bone} onChange={v => set({ bone: v })} />
       </div>}
+      {e.kind === 'sleep' && <><div className="row g3">
+        <Hours label="Dormindo" value={e.minutes} onChange={v => set({ minutes: v })} />
+        <Hours label="Acordado" value={e.awake} onChange={v => set({ awake: v })} />
+        <Num label="Pontuação" unit="0 a 100" value={e.score} onChange={v => set({ score: v == null ? null : Math.min(100, v) })} />
+      </div><div className="row g3">
+        <Hours label="Profundo" value={e.deep} onChange={v => set({ deep: v })} />
+        <Hours label="REM" value={e.rem} onChange={v => set({ rem: v })} />
+        <Hours label="Leve" value={e.light} onChange={v => set({ light: v })} />
+      </div><p className="hint">O dia é o da manhã em que você acordou, e o horário é o de acordar.</p></>}
       <Field label="Observação"><input id="ed-note" value={e.note ?? ''} onChange={x => set({ note: x.target.value })} /></Field>
     </Sheet>
   )

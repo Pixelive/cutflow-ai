@@ -13,7 +13,7 @@ function ticks(lo: number, hi: number, n = 4): number[] {
   const out = []; for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(6)); return out
 }
 const xLabels = (dates: string[], x: (d: string) => number, w: number) => {
-  const out: string[] = []; for (const d of [...dates].reverse()) if (!out.length || x(out.at(-1)!) - x(d) > 64) out.push(d)
+  const out: string[] = []; for (const d of [...dates].reverse()) if (!out.length || Math.min(x(out.at(-1)!), w - 22) - x(d) > 72) out.push(d)
   return out.map(d => { const px = x(d); return <text key={d} x={Math.min(Math.max(px, 22), w - 22)} y="100%" dy={-4} textAnchor="middle">{fmtShort(d)}</text> })
 }
 

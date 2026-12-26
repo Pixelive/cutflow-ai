@@ -40,3 +40,14 @@ O modelo padrão, Claude Opus 5.6, exige retenção de dados de 30 dias na API.
 **O repositório é público.** Não coloque nele peso, medidas ou backups. A pasta `dados-pessoais/` fica fora do Git.
 
 As estimativas não substituem nutricionista nem médico.
+
+## Balança Withings (opcional)
+
+`tools/withings.mjs` lê as pesagens pela API oficial e devolve registros no formato do app. Precisa de um aplicativo seu em [developer.withings.com](https://developer.withings.com/dashboard/) (Public API, OAuth 2.0). Se você fez um fork, publique a sua cópia de `public/withings.html` e troque `CALLBACK` no script; o endereço de retorno no painel precisa ser idêntico.
+
+```
+node tools/withings.mjs login            # uma vez, em um terminal
+node tools/withings.mjs pull 2026-01-01  # pesagens ainda não importadas, em JSON
+```
+
+O Client secret e os tokens ficam em `~/.cutflow/withings.json`, fora do repositório. O arquivo não é criptografado: não compartilhe. O sono da Samsung não tem API para web, então entra por print.

@@ -59,8 +59,14 @@ describe('entradas externas', () => {
     expect(toEntry({ kind: 'workout', title: '', workout: { type: 'patins', minutes: 40, kcal: 300, km: 8 } }, b).entry).toMatchObject({ type: 'patins', km: 8 })
     expect(toEntry({ kind: 'body', body: { weight: 72.35, muscle: null } }, b).entry).toMatchObject({ weight: 72.35, muscle: null, fat: null })
   })
+  it('sono fica no dia de acordar, não soma comida e sai no CSV', () => {
+    const { entry: e } = toEntry({ kind: 'sleep', time: '06:40', sleep: { minutes: 432, deep: 70, score: 300 } }, { id: 'a', date: '2026-03-01', time: '09:00' })
+    expect(e).toMatchObject({ kind: 'sleep', time: '06:40', minutes: 432, rem: null, score: 100 }); expect(C.byDay([e]).size).toBe(0)
+    expect(C.sleepSeries([e, { ...e, id: 'b', minutes: 30 } as Entry])).toEqual([{ date: '2026-03-01', v: 7.2 }])
+    expect(toCSV([e]).split('\r\n')[1]).toContain(',432,70,,,,100'); expect(toCSV([e]).split('\r\n')[1].split(',').length).toBe(23)
+  })
   it('recusa arquivo estranho e data impossível', () => { expect(() => backup({}, '2026-03-01')).toThrow(); expect(entry({ kind: 'meal', date: '2026-02-30' })).toBeNull(); expect(nPlan({ targets: { p: [210, 190] } }, '2026-03-01').targets.p).toEqual([190, 210]) })
-  it('CSV escapa texto e fórmula', () => { const s = toCSV([meal('2026-03-01', 1, 1, { title: '=A1, "x"' })]); expect(s).toContain('"\'=A1, ""x"""') ; const [h, r] = s.split('\r\n'); expect(h.split(',').length).toBe(17); expect(r.split(',').length).toBe(18) })
+  it('CSV escapa texto e fórmula', () => { const s = toCSV([meal('2026-03-01', 1, 1, { title: '=A1, "x"' })]); expect(s).toContain('"\'=A1, ""x"""') ; const [h, r] = s.split('\r\n'); expect(h.split(',').length).toBe(23); expect(r.split(',').length).toBe(24) })
 })
 describe('sugestões', () => {
   it('sempre cabem no saldo', () => {

@@ -53,7 +53,17 @@ export interface Body extends EntryBase {
   fat: number | null
   bone: number | null
 }
-export type Entry = Meal | Workout | Body
+/** Sono da noite que terminou em `date`; `time` é a hora de acordar. */
+export interface Sleep extends EntryBase {
+  kind: 'sleep'
+  minutes: number | null // dormindo, sem contar o tempo acordado
+  deep: number | null
+  rem: number | null
+  light: number | null
+  awake: number | null
+  score: number | null
+}
+export type Entry = Meal | Workout | Body | Sleep
 export type Kind = Entry['kind']
 
 export interface Food extends Macros {

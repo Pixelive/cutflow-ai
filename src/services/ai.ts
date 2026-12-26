@@ -108,8 +108,9 @@ export const demoAI = (): AI => ({
   mode: 'demo', images: true,
   async analyze(prompt, _i, signal) {
     await nap(700, signal)
-    const base = { time: null, items: [], atypical: false, workout: null, body: null, confidence: 'media', question: '', next: [] }
+    const base = { time: null, items: [], atypical: false, workout: null, body: null, sleep: null, confidence: 'media', question: '', next: [] }
     if (/É um treino/.test(prompt)) return { ...base, kind: 'workout', title: 'Patins (exemplo)', workout: { type: 'patins', minutes: 50, kcal: 400, km: 9 }, message: 'Resposta de exemplo, sem usar o Claude.' }
+    if (/É uma noite/.test(prompt)) return { ...base, kind: 'sleep', title: 'Sono (exemplo)', time: '06:40', sleep: { minutes: 432, deep: 70, rem: 95, light: 267, awake: 28, score: 79 }, message: 'Resposta de exemplo, sem usar o Claude.' }
     if (/É uma medição/.test(prompt)) return { ...base, kind: 'body', title: 'Balança (exemplo)', body: { weight: 81.8, muscle: 59.6, fat: 18.9, bone: 3.2 }, message: 'Resposta de exemplo, sem usar o Claude.' }
     return { ...base, kind: 'meal', title: 'Wrap de frango (exemplo)', items: [{ name: 'Wrap proteico', grams: 45, kcal: 130, p: 12, c: 10, f: 4 }, { name: 'Frango desfiado', grams: 120, kcal: 198, p: 37, c: 0, f: 4.3 }, { name: 'Queijo light', grams: 21, kcal: 55, p: 6, c: 0.3, f: 3.2 }], message: 'Resposta de exemplo, sem usar o Claude: supus 120 g de frango sem óleo.', next: [{ name: 'Iogurte proteico com morangos', how: '170 g de iogurte e 150 g de morangos', kcal: 153, p: 18, c: 16, f: 0.8 }] }
   },
@@ -118,7 +119,7 @@ export const demoAI = (): AI => ({
 
 /** Resposta do Claude -> registro válido e editável. */
 export function toEntry(raw: any, base: { id: string; date: string; time: string }): Analysis {
-  const e = entry({ ...base, kind: raw?.kind, title: raw?.title, coach: raw?.message, createdAt: Date.now(), items: raw?.items, atypical: raw?.atypical, confidence: raw?.confidence, ...(raw?.kind === 'workout' ? raw.workout : raw?.kind === 'body' ? raw.body : {}), ...(raw?.time && /^\d\d:\d\d$/.test(raw.time) ? { time: raw.time } : {}) })
+  const e = entry({ ...base, kind: raw?.kind, title: raw?.title, coach: raw?.message, createdAt: Date.now(), items: raw?.items, atypical: raw?.atypical, confidence: raw?.confidence, ...(raw?.kind === 'workout' ? raw.workout : raw?.kind === 'body' ? raw.body : raw?.kind === 'sleep' ? raw.sleep : {}), ...(raw?.time && /^\d\d:\d\d$/.test(raw.time) ? { time: raw.time } : {}) })
   if (!e) throw new AIError(COPY.invalid_json)
   if (e.kind === 'meal' && Array.isArray(raw.next)) e.next = raw.next.slice(0, 3).map(option)
   return { entry: e, question: typeof raw.question === 'string' ? raw.question.slice(0, 400) : '' }

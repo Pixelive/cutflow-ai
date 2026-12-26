@@ -12,6 +12,12 @@ export function Num({ label, value, onChange, unit, bare, id }: { label: string;
     onChange={e => { setT(e.target.value); const n = toNum(e.target.value); onChange(n == null ? null : Math.max(0, n)) }} />
   return bare ? input : <label className="field" htmlFor={id ?? auto}><span>{label}{unit && <small> ({unit})</small>}</span>{input}</label>
 }
+/** Duração em horas e minutos, guardada em minutos. */
+export function Hours({ label, value, onChange }: { label: string; value: number | null; onChange(v: number | null): void }) {
+  const h = value == null ? null : Math.floor(value / 60), m = value == null ? null : Math.round(value % 60)
+  const set = (a: number | null, b: number | null) => onChange(a == null && b == null ? null : (a ?? 0) * 60 + (b ?? 0))
+  return <fieldset className="field hours"><legend>{label}</legend><Num bare label={`${label}, horas`} value={h} onChange={v => set(v, m)} /><span>h</span><Num bare label={`${label}, minutos`} value={m} onChange={v => set(h, v)} /><span>min</span></fieldset>
+}
 export const Field = ({ label, children }: { label: string; children: ReactNode }) => <label className="field"><span>{label}</span>{children}</label>
 
 export function Sheet({ title, onClose, children, foot }: { title: string; onClose(): void; children: ReactNode; foot?: ReactNode }) {

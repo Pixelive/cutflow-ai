@@ -1,5 +1,5 @@
 import type { AppState, Entry, Plan } from '../types'
-import { byDay, cycleDay, mealTotal, movingAvg, remaining, series, sortDay, summarize } from '../lib/calc'
+import { sleepSeries, byDay, cycleDay, mealTotal, movingAvg, remaining, series, sortDay, summarize } from '../lib/calc'
 import { addDays } from '../lib/date'
 
 const COACH = `Você é o assistente de recomposição corporal do app CutFlow. Fale em português do Brasil, com o usuário por "você".
@@ -14,6 +14,7 @@ function line(e: Entry): string {
   const at = `${e.time}`
   if (e.kind === 'meal') return `${at} refeição "${e.title}"${e.atypical ? ' (atípica)' : ''}: ${e.items.map(i => `${i.name}${i.grams ? ` ${i.grams} g` : ''}`).join(', ')} = ${m(mealTotal(e))}`
   if (e.kind === 'workout') return `${at} treino "${e.title}" (${e.type})${e.minutes ? `, ${e.minutes} min` : ''}${e.km ? `, ${e.km} km` : ''}${e.kcal ? `, ~${e.kcal} kcal` : ''}`
+  if (e.kind === 'sleep') return `acordou ${at}, dormiu ${[['total', e.minutes], ['profundo', e.deep], ['REM', e.rem], ['leve', e.light], ['acordado', e.awake]].filter(x => x[1] != null).map(x => `${x[0]} ${x[1]} min`).join(', ')}${e.score ? `, nota ${e.score}` : ''}`
   return `${at} balança: ${[['peso', e.weight], ['músculo', e.muscle], ['gordura', e.fat], ['osso', e.bone]].filter(x => x[1] != null).map(x => `${x[0]} ${x[1]} kg`).join(', ')}`
 }
 /** Contexto compacto com tudo que o Claude precisa saber para responder sobre um dia. */
@@ -32,16 +33,18 @@ export function context(s: AppState, plan: Plan, date: string, today: string): s
     `Registros do dia:\n${day.map(line).join('\n') || '(nenhum ainda)'}`,
     `Dias anteriores: ${days.map(d => `${d.date}: ${m(d.total)}${d.atypical ? ' (atípico)' : ''}`).join(' | ') || 'sem registro'}`,
     sm.avg ? `Média dos 7 dias anteriores (${sm.logged} registrados): ${m(sm.avg)}; proteína batida em ${sm.proteinDays}.` : '',
+    `Sono das últimas noites: ${sleepSeries(s.entries).filter(p => p.date > addDays(date, -7) && p.date <= date).map(p => `${p.date}: ${p.v.toFixed(1)} h`).join(' | ') || 'sem registro'}`,
     `Memória de alimentos (valores por porção, prefira estes números quando o alimento aparecer):\n${s.foods.map(f => `- ${f.name} [${f.portion}${f.grams ? `, ${f.grams} g` : ''}]: ${f.kcal} kcal, P ${f.p}, C ${f.c}, G ${f.f}${f.note ? ` (${f.note})` : ''}`).join('\n')}`,
     plan.rules ? `Preferências e regras do usuário:\n${plan.rules}` : '',
     '</DADOS>',
   ].filter(Boolean).join('\n')
 }
 
-export type Hint = 'auto' | 'meal' | 'workout' | 'body'
+export type Hint = 'auto' | 'meal' | 'workout' | 'body' | 'sleep'
 const HINT: Record<Hint, string> = {
-  auto: 'Descubra pelo texto e pelas imagens se é refeição (meal), treino (workout) ou balança (body).',
+  auto: 'Descubra pelo texto e pelas imagens se é refeição (meal), treino (workout), balança (body) ou sono (sleep).',
   meal: 'É uma refeição: kind = "meal".', workout: 'É um treino ou atividade: kind = "workout".', body: 'É uma medição da balança: kind = "body".',
+  sleep: 'É uma noite de sono: kind = "sleep".',
 }
 export const analysisPrompt = (ctx: string, text: string, hint: Hint, images: number, now: string) => `${COACH}
 
@@ -58,22 +61,24 @@ Regras do JSON:
 - atypical: true só para refeição social ou claramente fora do plano.
 - workout: type é "forca", "patins", "corrida", "cardio" ou "outro". Copie os números do print; se não houver calorias, estime com prudência pelo peso, duração e intensidade. Para os outros tipos, null.
 - body: copie os números da tela em kg. Se a balança der percentual e o peso estiver visível, converta para kg. O que não aparecer é null; nunca invente. Para os outros tipos, null.
+- sleep: tudo em minutos. minutes é o tempo dormindo, sem o tempo acordado; se só houver o tempo na cama, subtraia o acordado. deep, rem, light, awake e score só se aparecerem; senão null. time é a hora de acordar. Para os outros tipos, null.
 - confidence: "alta", "media" ou "baixa".
-- message: 1 a 3 frases com a leitura do registro e as suposições importantes (porção, óleo, marca). Em treino, uma frase sobre recuperação. Em balança, compare com a tendência.
+- message: 1 a 3 frases com a leitura do registro e as suposições importantes (porção, óleo, marca). Em treino, uma frase sobre recuperação. Em balança, compare com a tendência. Em sono, relacione com recuperação e fome, sem alarmar por uma noite ruim.
 - question: uma pergunta curta só se a resposta mudaria bastante a estimativa; senão "".
 - next: em refeição, 2 ou 3 opções práticas para a PRÓXIMA refeição que caibam no saldo que sobra DEPOIS desta, usando a memória de alimentos; how traz as quantidades. Se o dia já fechou, []. Para os outros tipos, [].`
 
 export const FORMAT = `Responda somente com o JSON, neste formato:
-{"kind":"meal","title":"","time":null,"items":[{"name":"","grams":0,"kcal":0,"p":0,"c":0,"f":0}],"atypical":false,"workout":{"type":"forca","minutes":0,"kcal":0,"km":null},"body":{"weight":0,"muscle":0,"fat":0,"bone":null},"confidence":"media","message":"","question":"","next":[{"name":"","how":"","kcal":0,"p":0,"c":0,"f":0}]}`
+{"kind":"meal","title":"","time":null,"items":[{"name":"","grams":0,"kcal":0,"p":0,"c":0,"f":0}],"atypical":false,"workout":{"type":"forca","minutes":0,"kcal":0,"km":null},"body":{"weight":0,"muscle":0,"fat":0,"bone":null},"sleep":{"minutes":0,"deep":0,"rem":0,"light":0,"awake":0,"score":0},"confidence":"media","message":"","question":"","next":[{"name":"","how":"","kcal":0,"p":0,"c":0,"f":0}]}`
 
 const O = (properties: Record<string, unknown>) => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false })
 const N = { type: 'number' }, S = { type: 'string' }, NN = { type: ['number', 'null'] }, E = (...v: string[]) => ({ type: 'string', enum: v })
 const M = { kcal: N, p: N, c: N, f: N }
 export const SCHEMA = O({
-  kind: E('meal', 'workout', 'body'), title: S, time: { type: ['string', 'null'] },
+  kind: E('meal', 'workout', 'body', 'sleep'), title: S, time: { type: ['string', 'null'] },
   items: { type: 'array', items: O({ name: S, grams: NN, ...M }) }, atypical: { type: 'boolean' },
   workout: { anyOf: [O({ type: E('forca', 'patins', 'corrida', 'cardio', 'outro'), minutes: NN, kcal: NN, km: NN }), { type: 'null' }] },
   body: { anyOf: [O({ weight: NN, muscle: NN, fat: NN, bone: NN }), { type: 'null' }] },
+  sleep: { anyOf: [O({ minutes: NN, deep: NN, rem: NN, light: NN, awake: NN, score: NN }), { type: 'null' }] },
   confidence: E('alta', 'media', 'baixa'), message: S, question: S, next: { type: 'array', items: O({ name: S, how: S, ...M }) },
 })
 

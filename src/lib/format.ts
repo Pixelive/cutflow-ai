@@ -12,4 +12,5 @@ export function toNum(s: string): number | null {
   else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '')
   const n = Number(t); return Number.isFinite(n) ? n : null
 }
+export const hm = (min: number) => { const m = Math.round(min); return `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}` }
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8)

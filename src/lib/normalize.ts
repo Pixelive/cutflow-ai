@@ -1,5 +1,5 @@
 // Nada que vem do Claude ou de um arquivo entra no app sem passar por aqui.
-import type { AppState, Body, Entry, Food, Macros, Meal, MealItem, NextOption, Plan, Range, Workout } from '../types'
+import type { AppState, Body, Sleep, Entry, Food, Macros, Meal, MealItem, NextOption, Plan, Range, Workout } from '../types'
 import { isDate, isTime } from './date'
 import { uid } from './format'
 
@@ -33,6 +33,7 @@ export function entry(x: unknown): Entry | null {
   } satisfies Meal
   if (o.kind === 'workout') return { ...base, kind: 'workout', title: base.title || 'Treino', type: TYPES.includes(o.type) ? o.type : 'outro', minutes: opt(o.minutes, 1440), kcal: opt(o.kcal, 9999), km: opt(o.km, 999) } satisfies Workout
   if (o.kind === 'body') return { ...base, kind: 'body', title: base.title || 'Balança', weight: opt(o.weight, 400), muscle: opt(o.muscle, 200), fat: opt(o.fat, 300), bone: opt(o.bone, 20) } satisfies Body
+  if (o.kind === 'sleep') return { ...base, kind: 'sleep', title: base.title || 'Sono', minutes: opt(o.minutes, 1440), deep: opt(o.deep, 1440), rem: opt(o.rem, 1440), light: opt(o.light, 1440), awake: opt(o.awake, 1440), score: opt(o.score, 100) } satisfies Sleep
   return null
 }
 export const defaultPlan = (startDate: string): Plan => ({

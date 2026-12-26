@@ -21,7 +21,7 @@ export default function Diary() {
     <div className="cols flush">
       <section className="card"><h2>Registros</h2>
         {es.length ? <ul className="entries">{es.map(e => <EntryRow key={e.id} e={e} cutoff={plan.dayCutoffHour} />)}</ul> : <Empty>Nenhum registro neste dia.</Empty>}
-        <div className="actions"><button className="ghost" onClick={() => blank('meal', day)}><Plus /> Refeição</button><button className="ghost" onClick={() => blank('workout', day)}><Plus /> Treino</button><button className="ghost" onClick={() => blank('body', day)}><Plus /> Balança</button></div>
+        <div className="actions"><button className="ghost" onClick={() => blank('meal', day)}><Plus /> Refeição</button><button className="ghost" onClick={() => blank('workout', day)}><Plus /> Treino</button><button className="ghost" onClick={() => blank('body', day)}><Plus /> Balança</button><button className="ghost" onClick={() => blank('sleep', day)}><Plus /> Sono</button></div>
       </section>
       <section className="card"><h2>Totais do dia</h2>{d?.meals || day === today ? <MacroBars total={d?.total ?? zero()} plan={plan} open={day === today} /> : <Empty>Os totais aparecem quando houver uma refeição.</Empty>}</section>
     </div>

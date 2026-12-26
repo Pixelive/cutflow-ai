@@ -1,5 +1,5 @@
 // Todas as contas do app ficam aqui. O Claude estima itens; quem soma é o código.
-import type { Body, Entry, Macros, MacroKey, Meal, MealItem, Plan, Range, Workout } from '../types'
+import type { Body, Sleep, Entry, Macros, MacroKey, Meal, MealItem, Plan, Range, Workout } from '../types'
 import { addDays, diffDays } from './date'
 
 export const KEYS: MacroKey[] = ['kcal', 'p', 'c', 'f']
@@ -14,6 +14,7 @@ export const scale = (m: Macros, k: number): Macros => ({ kcal: Math.round(m.kca
 export const mealTotal = (m: Pick<Meal, 'items'>) => sum(m.items)
 export const isMeal = (e: Entry): e is Meal => e.kind === 'meal'
 export const isWorkout = (e: Entry): e is Workout => e.kind === 'workout'
+export const isSleep = (e: Entry): e is Sleep => e.kind === 'sleep'
 export const isBody = (e: Entry): e is Body => e.kind === 'body'
 
 /** Muda os gramas e leva os macros na mesma proporção. */
@@ -39,7 +40,7 @@ export interface Day { date: string; total: Macros; meals: number; atypical: boo
 export function byDay(entries: Entry[]): Map<string, Day> {
   const out = new Map<string, Day>()
   for (const e of entries) {
-    if (e.kind === 'body') continue
+    if (e.kind === 'body' || e.kind === 'sleep') continue
     const d = out.get(e.date) ?? { date: e.date, total: zero(), meals: 0, atypical: false, workouts: 0 }
     if (e.kind === 'meal') { d.total = add(d.total, mealTotal(e)); d.meals++; d.atypical ||= !!e.atypical } else d.workouts++
     out.set(e.date, d)
@@ -87,6 +88,12 @@ export function series(entries: Entry[], key: 'weight' | 'muscle' | 'fat' | 'bon
     const o = m.get(e.date); if (!o || e.time < o.t) m.set(e.date, { t: e.time, v: e[key]! })
   }
   return [...m].map(([date, x]) => ({ date, v: x.v })).sort((a, b) => a.date.localeCompare(b.date))
+}
+/** Horas dormidas por noite (a maior leitura do dia, para cochilo não apagar a noite). */
+export function sleepSeries(entries: Entry[]): Pt[] {
+  const m = new Map<string, number>()
+  for (const e of entries) if (e.kind === 'sleep' && e.minutes) m.set(e.date, Math.max(m.get(e.date) ?? 0, e.minutes / 60))
+  return [...m].map(([date, v]) => ({ date, v })).sort((a, b) => a.date.localeCompare(b.date))
 }
 /** Média das leituras dos últimos 7 dias corridos em cada ponto. */
 export const movingAvg = (pts: Pt[], days = 7): Pt[] => pts.map(p => {

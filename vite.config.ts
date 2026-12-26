@@ -42,6 +42,8 @@ export default defineConfig(({ mode }) => {
             },
             workbox: {
               globPatterns: ['**/*.{js,css,html,png}'],
+              // a página de retorno da Withings não pode virar o app
+              globIgnores: ['withings.html'], navigateFallbackDenylist: [/withings\.html/],
               runtimeCaching: [{ urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\//, handler: 'CacheFirst', options: { cacheName: 'fontes' } }],
             },
           }),

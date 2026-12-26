@@ -10,11 +10,11 @@ import { AIError, toEntry } from '../services/ai'
 import { analysisPrompt, askPrompt, context, type Hint } from '../services/prompt'
 import { Md, Seg } from './ui'
 
-const KINDS = [['auto', 'Automático'], ['meal', 'Refeição'], ['workout', 'Treino'], ['body', 'Balança'], ['ask', 'Pergunta']] as const
+const KINDS = [['auto', 'Automático'], ['meal', 'Refeição'], ['workout', 'Treino'], ['body', 'Balança'], ['sleep', 'Sono'], ['ask', 'Pergunta']] as const
 const PH: Record<Hint | 'ask', string> = {
   auto: 'Ex.: almocei 180 g de frango, arroz e salada com um fio de azeite',
   meal: 'O que você comeu? Pode mandar só a foto.', workout: 'Ex.: 50 min de patins treinando freio, 9 km. Ou só o print.',
-  body: 'Mande o print da balança ou digite: peso 90,2, músculo 64', ask: 'Ex.: o que janto para fechar a proteína sem estourar a gordura?',
+  sleep: 'Mande o print do Samsung Health ou digite: dormi 7h20, nota 78', body: 'Mande o print da balança ou digite: peso 90,2, músculo 64', ask: 'Ex.: o que janto para fechar a proteína sem estourar a gordura?',
 }
 type Pic = { id: string; file: Blob; url: string }
 
