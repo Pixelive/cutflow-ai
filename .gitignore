@@ -1,0 +1,7 @@
+node_modules
+dist
+dist-artifact
+# dados pessoais nunca vão para o repositório (que é público)
+dados-pessoais
+*.local
+.env*
